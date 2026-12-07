@@ -38,6 +38,7 @@ struct ReaderView: View {
             .padding(14)
             .allowsHitTesting(model.timeUp)
         }
+        .fontDesign(.monospaced)
     }
 
     private func format(_ t: TimeInterval) -> String {

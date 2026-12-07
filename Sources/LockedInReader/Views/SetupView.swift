@@ -145,6 +145,7 @@ struct SetupView: View {
         }
         .padding(28)
         .frame(width: 560)
+        .fontDesign(.monospaced)
     }
 
     private func choosePDF() {
