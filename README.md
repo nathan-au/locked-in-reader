@@ -5,10 +5,10 @@ A macOS app that locks your Mac to a single PDF until a timer runs out.
 ## How it works
 
 1. Choose a PDF and a duration.
-2. Press **Start**. The app covers every display and switches on kiosk mode:
+2. Press **Start Session**. The app covers every display and switches on kiosk mode:
    Dock and menu bar hidden, Cmd+Tab, Cmd+H, Cmd+Opt+Esc (force quit) and
    logout disabled. Cmd+Q / Cmd+W are ignored. The Mac won't idle-sleep.
-3. Read. When the timer hits zero, everything unlocks and you're back at the setup screen.
+3. Read. When the timer reaches zero, press **Exit Session** to unlock.
 
 If the app is killed or relaunched mid-session it drops straight back into the
 lock with the remaining time.

@@ -89,7 +89,10 @@ struct SetupView: View {
                 VStack(spacing: 10) {
                 HStack {
                     ForEach(presets, id: \.self) { m in
-                        Button("\(m)") { model.durationMinutes = m }
+                        Button { model.durationMinutes = m } label: {
+                            Text("\(m)")
+                                .frame(width: 28, height: 16, alignment: .center)
+                        }
                             .overlay(
                                 RoundedRectangle(cornerRadius: 6)
                                     .stroke(Color.accentColor, lineWidth: 2)
@@ -123,7 +126,7 @@ struct SetupView: View {
                             RoundedRectangle(cornerRadius: 6)
                                 .stroke(durationFocused ? Color.accentColor : Color.secondary.opacity(0.4),
                                         lineWidth: durationFocused ? 2 : 1))
-                    Text("mins")
+                    Text(model.durationMinutes == 1 ? "min" : "mins")
                 }
                 VStack(spacing: 2) {
                     Slider(value: sliderIndex, in: 0...Double(Self.sliderStops.count - 1), step: 1)
@@ -134,7 +137,7 @@ struct SetupView: View {
 
             HStack {
                 Spacer()
-                Button("Start") { confirmAndStart() }
+                Button("Start Session") { confirmAndStart() }
                     .keyboardShortcut(.defaultAction)
                     .controlSize(.large)
                     .disabled(!model.canStart)
@@ -153,7 +156,7 @@ struct SetupView: View {
 
     private func confirmAndStart() {
         let alert = NSAlert()
-        alert.messageText = "Lock your Mac for \(model.durationMinutes) minutes?"
+        alert.messageText = "Lock your Mac for \(model.durationMinutes) \(model.durationMinutes == 1 ? "minute" : "minutes")?"
         alert.informativeText = "You won't be able to switch apps or quit until the timer ends."
         alert.addButton(withTitle: "Confirm")
         alert.addButton(withTitle: "Cancel")

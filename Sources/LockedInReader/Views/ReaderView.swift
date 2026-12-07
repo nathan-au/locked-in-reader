@@ -18,18 +18,22 @@ struct ReaderView: View {
                 Text(format(model.remaining))
                     .font(.system(size: 18, weight: .medium, design: .monospaced))
                 if model.totalPages > 0 {
-                    Text("Page \(model.currentPage + 1)/\(model.totalPages)")
+                    Text("\(model.currentPage + 1)/\(model.totalPages)")
                         .font(.system(size: 13, design: .monospaced))
                 }
                 if model.timeUp {
-                    Button("Exit") { model.finishSession() }
+                    Button("Exit Session") { model.finishSession() }
                         .keyboardShortcut(.defaultAction)
                         .controlSize(.large)
                         .padding(.top, 8)
                 }
             }
             .foregroundStyle(.white.opacity(0.55))
-            .padding(.horizontal, 10).padding(.vertical, 6)
+            .padding(.horizontal, 10)
+            .padding(.top, 6)
+            // The timer text has built-in space above it, so the button needs extra room
+            // below to make the gap at the bottom look the same as the one at the top.
+            .padding(.bottom, model.timeUp ? 10 : 6)
             .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
             .padding(14)
             .allowsHitTesting(model.timeUp)
