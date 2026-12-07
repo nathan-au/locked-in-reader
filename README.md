@@ -24,7 +24,7 @@ swift run
 
 ```sh
 ./scripts/build_app.sh
-cp -R build/LockedInReader.app /Applications/
+cp -R "build/Locked In Reader.app" /Applications/
 ```
 
 Then open **Locked In Reader** from Applications.

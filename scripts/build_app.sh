@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds a release binary and wraps it in build/LockedInReader.app
+# Builds a release binary and wraps it in build/Locked In Reader.app
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP="build/LockedInReader.app"
+APP="build/Locked In Reader.app"
 swift build -c release
 BIN="$(swift build -c release --show-bin-path)/LockedInReader"
 
@@ -42,4 +42,4 @@ PLIST
 
 codesign --force --sign - "$APP" >/dev/null 2>&1 || true
 echo "Built $APP"
-echo "Install with: cp -R $APP /Applications/"
+echo "Install with: cp -R \"$APP\" /Applications/"
