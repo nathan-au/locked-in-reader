@@ -1,7 +1,6 @@
 import Foundation
 
-/// A reading session that is currently in progress. Persisted to disk so that
-/// relaunching the app (or killing it) drops you straight back into the lock.
+/// A session in progress, persisted so a relaunch drops you back into the lock.
 struct ActiveSession: Codable {
     var pdfPath: String
     var startDate: Date
@@ -11,7 +10,6 @@ struct ActiveSession: Codable {
     var isExpired: Bool { endDate <= Date() }
 }
 
-/// Reads and writes the active session and per-PDF reading progress.
 enum SessionStore {
     private static var directory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

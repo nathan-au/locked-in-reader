@@ -1,8 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// A titled box with a flat fill and no border. GroupBox's border renders as a
-/// light, fuzzy edge on dark windows.
+/// A titled box without GroupBox's light border, which looks fuzzy on dark windows.
 private struct Section<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
@@ -33,12 +32,11 @@ struct SetupView: View {
     private let presets = [1, 5, 10, 15, 30, 45]
     @FocusState private var durationFocused: Bool
 
-    /// Slider stops: 1-minute steps up to 15, 5-minute steps up to 60, then 15-minute
-    /// steps up to 3 hours. Fine control where short sessions live, coarse for long ones.
+    /// Slider stops: 1-min steps to 15, 5-min steps to 60, then 15-min steps to 180.
     static let sliderStops: [Int] = Array(1...15) + Array(stride(from: 20, through: 60, by: 5))
         + Array(stride(from: 75, through: 180, by: 15))
 
-    /// Minute labels under the slider, placed at the matching stop so the uneven spacing is visible.
+    /// Labels under the slider, placed at their stops.
     private var sliderLabels: some View {
         let stops = Self.sliderStops
         let labels = [1, 15, 30, 60, 120, 180]
@@ -57,7 +55,7 @@ struct SetupView: View {
         .frame(height: 12)
     }
 
-    /// Slider position for the current duration (nearest stop, so typed values still show up).
+    /// Slider position for the current duration (nearest stop).
     private var sliderIndex: Binding<Double> {
         Binding(
             get: {
@@ -111,7 +109,7 @@ struct SetupView: View {
                         .multilineTextAlignment(.trailing)
                         .focused($durationFocused)
                         .onChange(of: durationText) { text in
-                            // Digits only, capped at the maximum; an empty or zero entry disables Start.
+                            // Digits only, capped at the max; empty or zero disables Start.
                             var digits = String(text.filter(\.isNumber).prefix(4))
                             if let n = Int(digits), n > AppModel.maxMinutes { digits = String(AppModel.maxMinutes) }
                             if digits != text { durationText = digits }
@@ -123,7 +121,6 @@ struct SetupView: View {
                             }
                         }
                         .onChange(of: model.durationMinutes) { minutes in
-                            // Keep the field in step with the slider and presets.
                             if minutes > 0, Int(durationText) != minutes { durationText = String(minutes) }
                         }
                         .padding(.horizontal, 8).padding(.vertical, 4)

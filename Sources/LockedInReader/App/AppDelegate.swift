@@ -12,11 +12,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installMainMenu()
-        if let icon = AppIcon.image { NSApp.applicationIconImage = icon }   // Dock icon under `swift run` too
+        if let icon = AppIcon.image { NSApp.applicationIconImage = icon }
         installKeyBlocker()
 
         phaseSub = model.$phase.removeDuplicates().sink { [weak self] phase in
-            // @Published fires before the value changes; hop a tick so reads are consistent.
+            // @Published fires before the value changes, so hop a tick.
             DispatchQueue.main.async { self?.show(phase) }
         }
 
@@ -25,7 +25,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// Cmd+Q must not end a locked session.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         model.phase == .reading ? .terminateCancel : .terminateNow
     }
@@ -65,7 +64,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.model.phase == .reading else { return event }
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            // Cmd+W / Cmd+M / Cmd+Q etc. are dead while locked.
             if flags.contains(.command) {
                 let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
                 if ["w", "m", "q", "h", "`"].contains(key) { return nil }

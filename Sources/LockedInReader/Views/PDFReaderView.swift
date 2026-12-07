@@ -1,8 +1,7 @@
 import SwiftUI
 import PDFKit
 
-/// PDFKit wrapped for SwiftUI. External links are swallowed so the reader
-/// can't be used to open a browser.
+/// PDFKit wrapped for SwiftUI; external links are swallowed.
 struct PDFReaderView: NSViewRepresentable {
     let url: URL
     let startPage: Int
@@ -40,26 +39,23 @@ struct PDFReaderView: NSViewRepresentable {
         var parent: PDFReaderView
         init(_ parent: PDFReaderView) { self.parent = parent }
 
-        // Implementing this suppresses the default behavior of opening the URL.
+        // Empty on purpose: suppresses opening the URL.
         func pdfViewWillClick(onLink sender: PDFView, with url: URL) {}
     }
 }
 
-/// Sizes the first page to fit entirely on screen (height or width, whichever
-/// is tighter) and refits when the window size changes. Pinch/zoom still works.
-/// Also keeps PDFKit's internal scroll bars switched off.
+/// Fits pages to the screen at a fixed zoom, centres them, and keeps PDFKit's scroll bars off.
 final class FitPageView: PDFView {
     private var lastFittedSize = NSSize.zero
     private var edgeInsets = NSEdgeInsets()
-    /// Screen points reserved above and below the page for the neighbours' edges.
+    /// Screen points kept above and below the page for the neighbours' edges.
     private let neighbourPeek: CGFloat = 40
     private var observed: [NSScrollView] = []
     private var observations: [NSKeyValueObservation] = []
     private var scrollObservers: [NSObjectProtocol] = []
     private var lastReportedPage = -1
 
-    /// Called live while scrolling (PDFView's own page-changed notification
-    /// only fires once scrolling settles).
+    /// Reports the page live while scrolling (PDFView's own notification waits until it settles).
     var onVisiblePageChange: ((Int) -> Void)?
 
     /// Left/right arrows turn pages; up/down keep PDFKit's default scrolling.
@@ -87,14 +83,12 @@ final class FitPageView: PDFView {
 
         let box = page.bounds(for: displayBox)
         guard box.width > 0, box.height > 0 else { return }
-        // Leave room above and below so the edges of the neighbouring pages show.
         let fit = min((bounds.height - 2 * neighbourPeek) / box.height, (bounds.width - 12) / box.width)
         minScaleFactor = fit
         maxScaleFactor = fit
         scaleFactor = fit
 
-        // Pad above the first page and below the last so they can be centred too,
-        // giving them the same gap as every other page.
+        // Pad above the first page and below the last so they centre like the rest.
         func inset(for index: Int) -> CGFloat {
             guard let p = document?.page(at: index) else { return 0 }
             return max(0, (bounds.height - p.bounds(for: displayBox).height * fit) / 2)
@@ -104,19 +98,16 @@ final class FitPageView: PDFView {
         applyEdgeInsets()
         if let current = currentPage {
             showCentered(current)
-            // The document view may not be laid out yet on first show; centre again once it is.
+            // The document view may not be laid out yet; centre again once it is.
             DispatchQueue.main.async { [weak self] in self?.showCentered(current) }
         }
     }
 
-    /// Zoom is fixed; swallow pinch and double-tap zoom gestures.
     override func magnify(with event: NSEvent) {}
     override func smartMagnify(with event: NSEvent) {}
 
-    /// Scrolls so the whole page sits vertically centred, with equal slivers of
-    /// the previous and next pages visible above and below it. This drives the
-    /// internal clip view directly because go(to: PDFDestination) clamps to the
-    /// page and always lines the page's top edge up with the top of the view.
+    /// Centres the page vertically. Drives the clip view directly because
+    /// go(to: PDFDestination) clamps to the page and pins its top edge to the top.
     private func showCentered(_ page: PDFPage) {
         var scrollViews: [NSScrollView] = []
         collectScrollViews(in: self, into: &scrollViews)
@@ -137,9 +128,7 @@ final class FitPageView: PDFView {
         showCentered(target)
     }
 
-    /// PDFKit hosts an NSScrollView internally and can switch its bars back on
-    /// (e.g. after zooming or loading), so watch the flags and force them off.
-    /// Scrolling itself still works without the bars.
+    /// PDFKit can switch its scroll bars back on, so watch the flags and force them off.
     private func hideScrollers() {
         var found: [NSScrollView] = []
         collectScrollViews(in: self, into: &found)
@@ -174,7 +163,7 @@ final class FitPageView: PDFView {
         var found: [NSScrollView] = []
         collectScrollViews(in: self, into: &found)
         for scroll in found {
-            // Only write on change: setting insets re-triggers layout(), which would recurse forever.
+            // Only write on change: setting insets re-triggers layout().
             if scroll.automaticallyAdjustsContentInsets { scroll.automaticallyAdjustsContentInsets = false }
             let c = scroll.contentInsets
             if c.top != edgeInsets.top || c.bottom != edgeInsets.bottom || c.left != edgeInsets.left || c.right != edgeInsets.right {

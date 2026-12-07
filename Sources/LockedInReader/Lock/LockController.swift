@@ -1,16 +1,14 @@
 import AppKit
 import IOKit.pwr_mgt
 
-/// Borderless windows refuse key status by default; the reader needs it.
+/// Borderless windows can't become key by default.
 final class LockWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
     override func cancelOperation(_ sender: Any?) {}   // swallow Esc
 }
 
-/// Applies and maintains the kiosk lockdown: full-screen cover windows on every
-/// display, restricted presentation options, sleep prevention, and a watchdog
-/// that pulls focus back if anything steals it.
+/// Kiosk lockdown: cover windows, restricted presentation options, sleep prevention, focus watchdog.
 @MainActor
 final class LockController {
     private(set) var isLocked = false
@@ -31,7 +29,6 @@ final class LockController {
         .disableAppleMenu,
     ]
 
-    /// Show `content` in a borderless window above everything and lock the Mac down.
     func engage(content: NSView) -> NSWindow {
         guard !isLocked else { return mainWindow! }
         isLocked = true
@@ -51,7 +48,6 @@ final class LockController {
         window.setFrame(primary.frame, display: true)
         mainWindow = window
 
-        // Black out secondary displays so they can't be used as an escape.
         for screen in screens.dropFirst() {
             let cover = LockWindow(contentRect: screen.frame, styleMask: [.borderless],
                                    backing: .buffered, defer: false)
@@ -70,7 +66,6 @@ final class LockController {
         NSApp.presentationOptions = Self.lockedOptions
         preventSleep()
 
-        // Anything that steals focus gets it taken right back.
         resignObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didResignActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -82,7 +77,6 @@ final class LockController {
         return window
     }
 
-    /// Tear everything down and give the Mac back.
     func release() {
         guard isLocked else { return }
         isLocked = false
@@ -106,7 +100,6 @@ final class LockController {
             NSApp.presentationOptions = Self.lockedOptions
         }
         if !window.isKeyWindow { window.makeKeyAndOrderFront(nil) }
-        // Re-cover if displays were attached/detached or the frame drifted.
         if let primary = NSScreen.screens.first, window.frame != primary.frame {
             window.setFrame(primary.frame, display: true)
         }

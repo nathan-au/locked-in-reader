@@ -6,7 +6,6 @@ import Combine
 final class AppModel: ObservableObject {
     enum Phase { case setup, reading }
 
-    // Setup inputs
     @Published var pdfURL: URL?
     static let minMinutes = 1
     static let maxMinutes = 180
@@ -14,15 +13,13 @@ final class AppModel: ObservableObject {
     /// 0 means "no valid duration entered yet"; anything else is clamped to the allowed range.
     @Published var durationMinutes = 15 {
         didSet {
-            // Only reassign when out of range: with @Published, assigning inside didSet
-            // re-enters didSet, so an unconditional write recurses forever.
+            // Only reassign when out of range: assigning inside a @Published didSet re-enters it.
             guard durationMinutes != 0 else { return }
             let clamped = min(max(durationMinutes, Self.minMinutes), Self.maxMinutes)
             if clamped != durationMinutes { durationMinutes = clamped }
         }
     }
 
-    // Runtime state
     @Published private(set) var phase: Phase = .setup
     @Published private(set) var remaining: TimeInterval = 0
     @Published private(set) var timeUp = false
@@ -43,7 +40,6 @@ final class AppModel: ObservableObject {
 
     // MARK: Lifecycle
 
-    /// Resume a persisted session if one is still running; discard it if it has expired.
     func restoreIfNeeded() {
         guard let saved = SessionStore.loadActive() else { return }
         if saved.isExpired || !FileManager.default.fileExists(atPath: saved.pdfPath) {
@@ -78,12 +74,10 @@ final class AppModel: ObservableObject {
 
     private func tick() {
         guard let session else { return }
-        // Keeps counting into negative once the timer passes zero.
         remaining = session.endDate.timeIntervalSinceNow
         timeUp = remaining <= 0
     }
 
-    /// Called from the "Exit" button once the timer has run out.
     func finishSession() {
         guard timeUp else { return }
         finish()

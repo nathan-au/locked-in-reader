@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The locked screen: the PDF, a dim countdown.
+/// The locked screen: the PDF and a countdown panel.
 struct ReaderView: View {
     @ObservedObject var model: AppModel
 
@@ -31,8 +31,7 @@ struct ReaderView: View {
             .foregroundStyle(.white.opacity(0.55))
             .padding(.horizontal, 10)
             .padding(.top, 6)
-            // The timer text has built-in space above it, so the button needs extra room
-            // below to make the gap at the bottom look the same as the one at the top.
+            // The timer text has extra space above it, so give the bottom more.
             .padding(.bottom, model.timeUp ? 10 : 6)
             .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
             .padding(14)
@@ -42,7 +41,7 @@ struct ReaderView: View {
     }
 
     private func format(_ t: TimeInterval) -> String {
-        let total = Int(t.rounded(.up))   // rounds toward zero for negatives
+        let total = Int(t.rounded(.up))
         let sign = total < 0 ? "-" : ""
         let a = abs(total)
         let h = a / 3600, m = (a % 3600) / 60, s = a % 60
