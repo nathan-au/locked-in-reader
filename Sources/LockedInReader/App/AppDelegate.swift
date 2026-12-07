@@ -43,9 +43,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             normalWindow = nil
             let host = NSHostingView(rootView: ReaderView(model: model))
             _ = lock.engage(content: host)
-        case .done:
-            lock.release()
-            presentNormalWindow(DoneView(model: model), title: "Locked In Reader")
         }
     }
 

@@ -1,16 +1,10 @@
 import Foundation
 import Combine
 
-struct SessionSummary {
-    var pdfName: String
-    var elapsed: TimeInterval
-}
-
-/// Single source of truth for the app: which screen we're on, the running
-/// and the running timer.
+/// Single source of truth for the app: which screen we're on and the running timer.
 @MainActor
 final class AppModel: ObservableObject {
-    enum Phase { case setup, reading, done }
+    enum Phase { case setup, reading }
 
     // Setup inputs
     @Published var pdfURL: URL?
@@ -20,7 +14,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var phase: Phase = .setup
     @Published private(set) var remaining: TimeInterval = 0
     @Published private(set) var timeUp = false
-    @Published private(set) var summary: SessionSummary?
 
     private(set) var session: ActiveSession?
     @Published private(set) var currentPage = 0
@@ -64,7 +57,6 @@ final class AppModel: ObservableObject {
 
     private func beginReading() {
         timeUp = false
-        summary = nil
         phase = .reading
         tick()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
@@ -95,16 +87,7 @@ final class AppModel: ObservableObject {
         ticker = nil
         SessionStore.saveLastPage(currentPage, for: session.pdfURL)
         SessionStore.clearActive()
-        summary = SessionSummary(
-            pdfName: session.pdfURL.lastPathComponent,
-            elapsed: min(Date().timeIntervalSince(session.startDate), session.endDate.timeIntervalSince(session.startDate))
-        )
         self.session = nil
-        phase = .done
-    }
-
-    func newSession() {
-        summary = nil
         phase = .setup
     }
 

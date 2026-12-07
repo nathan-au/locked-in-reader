@@ -8,7 +8,7 @@ A macOS app that locks your Mac to a single PDF until a timer runs out.
 2. Press **Lock in**. The app covers every display and switches on kiosk mode:
    Dock and menu bar hidden, Cmd+Tab, Cmd+H, Cmd+Opt+Esc (force quit) and
    logout disabled. Cmd+Q / Cmd+W are ignored. The Mac won't idle-sleep.
-3. Read. When the timer hits zero, everything unlocks and you get a summary.
+3. Read. When the timer hits zero, everything unlocks and you're back at the setup screen.
 
 If the app is killed or relaunched mid-session it drops straight back into the
 lock with the remaining time.
@@ -30,7 +30,7 @@ Sources/LockedInReader/
   App/      entry point, AppDelegate (phase switching, menu, shortcuts)
   Models/   AppModel (state + timer), SessionStore (persistence)
   Lock/     LockController (kiosk options, cover windows, watchdog, sleep assertion)
-  Views/    SetupView, ReaderView, PDFReaderView, DoneView
+  Views/    SetupView, ReaderView, PDFReaderView
 scripts/    build_app.sh
 samples/    local test PDFs (gitignored)
 ```
