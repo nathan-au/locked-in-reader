@@ -15,16 +15,17 @@ struct ReaderView: View {
             }
 
             VStack(alignment: .trailing, spacing: 2) {
-                Text(model.timeUp ? "Time's up" : format(model.remaining))
+                Text(format(model.remaining))
                     .font(.system(size: 18, weight: .medium, design: .monospaced))
                 if model.totalPages > 0 {
-                    Text("\(model.currentPage + 1) / \(model.totalPages)")
+                    Text("Page \(model.currentPage + 1)/\(model.totalPages)")
                         .font(.system(size: 13, design: .monospaced))
                 }
                 if model.timeUp {
-                    Button("Finish session") { model.finishSession() }
-                        .buttonStyle(.borderedProminent)
-                        .padding(.top, 4)
+                    Button("Exit") { model.finishSession() }
+                        .keyboardShortcut(.defaultAction)
+                        .controlSize(.large)
+                        .padding(.top, 8)
                 }
             }
             .foregroundStyle(.white.opacity(0.55))
@@ -36,8 +37,10 @@ struct ReaderView: View {
     }
 
     private func format(_ t: TimeInterval) -> String {
-        let total = Int(t.rounded(.up))
-        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s)
+        let total = Int(t.rounded(.up))   // rounds toward zero for negatives
+        let sign = total < 0 ? "-" : ""
+        let a = abs(total)
+        let h = a / 3600, m = (a % 3600) / 60, s = a % 60
+        return sign + (h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s))
     }
 }

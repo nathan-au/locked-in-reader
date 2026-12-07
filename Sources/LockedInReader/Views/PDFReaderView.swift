@@ -18,6 +18,7 @@ struct PDFReaderView: NSViewRepresentable {
         view.displayDirection = .vertical
         view.backgroundColor = NSColor(white: 0.12, alpha: 1)
         view.delegate = context.coordinator
+        view.onVisiblePageChange = { [weak coordinator = context.coordinator] in coordinator?.parent.onPageChange($0) }
 
         if let doc = PDFDocument(url: url) {
             view.document = doc
@@ -26,10 +27,6 @@ struct PDFReaderView: NSViewRepresentable {
                 view.go(to: page)
             }
         }
-
-        NotificationCenter.default.addObserver(
-            context.coordinator, selector: #selector(Coordinator.pageChanged(_:)),
-            name: .PDFViewPageChanged, object: view)
 
         DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
         return view
@@ -43,13 +40,6 @@ struct PDFReaderView: NSViewRepresentable {
         var parent: PDFReaderView
         init(_ parent: PDFReaderView) { self.parent = parent }
 
-        @objc func pageChanged(_ note: Notification) {
-            guard let view = note.object as? PDFView,
-                  let page = view.currentPage,
-                  let index = view.document?.index(for: page) else { return }
-            parent.onPageChange(index)
-        }
-
         // Implementing this suppresses the default behavior of opening the URL.
         func pdfViewWillClick(onLink sender: PDFView, with url: URL) {}
     }
@@ -57,11 +47,27 @@ struct PDFReaderView: NSViewRepresentable {
 
 /// Sizes the first page to fit entirely on screen (height or width, whichever
 /// is tighter) and refits when the window size changes. Pinch/zoom still works.
+/// Also keeps PDFKit's internal scroll bars switched off.
 final class FitPageView: PDFView {
     private var lastFittedSize = NSSize.zero
+    private var observed: [NSScrollView] = []
+    private var observations: [NSKeyValueObservation] = []
+    private var scrollObservers: [NSObjectProtocol] = []
+    private var lastReportedPage = -1
+
+    /// Called live while scrolling (PDFView's own page-changed notification
+    /// only fires once scrolling settles).
+    var onVisiblePageChange: ((Int) -> Void)?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        hideScrollers()
+        DispatchQueue.main.async { [weak self] in self?.hideScrollers() }
+    }
 
     override func layout() {
         super.layout()
+        hideScrollers()
         guard bounds.size != lastFittedSize, bounds.height > 0, bounds.width > 0,
               let page = document?.page(at: 0) else { return }
         lastFittedSize = bounds.size
@@ -73,5 +79,45 @@ final class FitPageView: PDFView {
         maxScaleFactor = max(fit * 4, 4)
         scaleFactor = fit
         if let current = currentPage { go(to: current) }
+    }
+
+    /// PDFKit hosts an NSScrollView internally and can switch its bars back on
+    /// (e.g. after zooming or loading), so watch the flags and force them off.
+    /// Scrolling itself still works without the bars.
+    private func hideScrollers() {
+        var found: [NSScrollView] = []
+        collectScrollViews(in: self, into: &found)
+        for scroll in found {
+            scroll.hasVerticalScroller = false
+            scroll.hasHorizontalScroller = false
+            guard !observed.contains(where: { $0 === scroll }) else { continue }
+            observed.append(scroll)
+            scroll.contentView.postsBoundsChangedNotifications = true
+            scrollObservers.append(NotificationCenter.default.addObserver(
+                forName: NSView.boundsDidChangeNotification, object: scroll.contentView, queue: .main
+            ) { [weak self] _ in self?.reportVisiblePage() })
+            observations.append(scroll.observe(\.hasVerticalScroller, options: [.new]) { sv, change in
+                if change.newValue == true { sv.hasVerticalScroller = false }
+            })
+            observations.append(scroll.observe(\.hasHorizontalScroller, options: [.new]) { sv, change in
+                if change.newValue == true { sv.hasHorizontalScroller = false }
+            })
+        }
+    }
+
+    private func reportVisiblePage() {
+        guard let doc = document,
+              let page = page(for: CGPoint(x: bounds.midX, y: bounds.midY), nearest: true) else { return }
+        let index = doc.index(for: page)
+        guard index != lastReportedPage else { return }
+        lastReportedPage = index
+        onVisiblePageChange?(index)
+    }
+
+    private func collectScrollViews(in view: NSView, into result: inout [NSScrollView]) {
+        for sub in view.subviews {
+            if let scroll = sub as? NSScrollView { result.append(scroll) }
+            collectScrollViews(in: sub, into: &result)
+        }
     }
 }

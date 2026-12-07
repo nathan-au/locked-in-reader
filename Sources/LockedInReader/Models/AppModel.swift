@@ -66,16 +66,12 @@ final class AppModel: ObservableObject {
 
     private func tick() {
         guard let session else { return }
-        remaining = max(0, session.endDate.timeIntervalSinceNow)
-        if remaining <= 0 {
-            // Stay locked on the reader until the user presses the finish button.
-            ticker?.invalidate()
-            ticker = nil
-            timeUp = true
-        }
+        // Keeps counting into negative once the timer passes zero.
+        remaining = session.endDate.timeIntervalSinceNow
+        timeUp = remaining <= 0
     }
 
-    /// Called from the "Finish" button once the timer has run out.
+    /// Called from the "Exit" button once the timer has run out.
     func finishSession() {
         guard timeUp else { return }
         finish()
