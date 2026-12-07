@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 
 /// A reading session that is currently in progress. Persisted to disk so that
 /// relaunching the app (or killing it) drops you straight back into the lock.
@@ -7,26 +6,9 @@ struct ActiveSession: Codable {
     var pdfPath: String
     var startDate: Date
     var endDate: Date
-    var passphraseSalt: String
-    var passphraseHash: String
 
     var pdfURL: URL { URL(fileURLWithPath: pdfPath) }
     var isExpired: Bool { endDate <= Date() }
-}
-
-enum PassphraseHasher {
-    static func makeSalt() -> String {
-        (0..<16).map { _ in String(format: "%02x", UInt8.random(in: .min ... .max)) }.joined()
-    }
-
-    static func hash(_ passphrase: String, salt: String) -> String {
-        let digest = SHA256.hash(data: Data((salt + passphrase).utf8))
-        return digest.map { String(format: "%02x", $0) }.joined()
-    }
-
-    static func matches(_ attempt: String, salt: String, hash expected: String) -> Bool {
-        hash(attempt, salt: salt) == expected
-    }
 }
 
 /// Reads and writes the active session and per-PDF reading progress.

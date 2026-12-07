@@ -38,20 +38,6 @@ struct SetupView: View {
                 }.padding(6)
             }
 
-            GroupBox("Emergency passphrase") {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        TextField("At least \(AppModel.minPassphraseLength) characters", text: $model.passphrase)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(.body, design: .monospaced))
-                        Button("Generate") { model.passphrase = Self.generatePassphrase() }
-                    }
-                    Text("Your only early exit (⌃⌥⌘U). Write it down; it can't be recovered.")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }.padding(6)
-            }
-
             HStack {
                 Spacer()
                 Button("Start locked session") { confirmAndStart() }
@@ -74,17 +60,9 @@ struct SetupView: View {
     private func confirmAndStart() {
         let alert = NSAlert()
         alert.messageText = "Lock your Mac for \(model.durationMinutes) minutes?"
-        alert.informativeText = "You won't be able to switch apps or quit until the timer ends. Your passphrase is the only early exit."
+        alert.informativeText = "You won't be able to switch apps or quit until the timer ends."
         alert.addButton(withTitle: "Lock in")
         alert.addButton(withTitle: "Cancel")
         if alert.runModal() == .alertFirstButtonReturn { model.startSession() }
-    }
-
-    /// Four random words, shown in the field so the user can copy it out.
-    static func generatePassphrase() -> String {
-        let words = ["amber", "bridge", "candle", "delta", "ember", "falcon", "granite", "harbor",
-                     "island", "juniper", "kettle", "lantern", "meadow", "nectar", "orchid", "pebble",
-                     "quartz", "river", "saddle", "thistle", "umber", "velvet", "willow", "zephyr"]
-        return (0..<4).map { _ in words.randomElement()! }.joined(separator: "-")
     }
 }

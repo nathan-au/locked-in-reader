@@ -1,8 +1,7 @@
 import AppKit
 import IOKit.pwr_mgt
 
-/// Borderless windows refuse key status by default; the reader and the
-/// passphrase field both need it.
+/// Borderless windows refuse key status by default; the reader needs it.
 final class LockWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }

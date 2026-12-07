@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installMainMenu()
-        installEmergencyShortcut()
+        installKeyBlocker()
 
         phaseSub = model.$phase.removeDuplicates().sink { [weak self] phase in
             // @Published fires before the value changes; hop a tick so reads are consistent.
@@ -61,19 +61,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         normalWindow = window
     }
 
-    // MARK: Emergency shortcut (⌃⌥⌘U)
+    // MARK: Key blocking
 
-    private func installEmergencyShortcut() {
+    private func installKeyBlocker() {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.model.phase == .reading else { return event }
-            let wanted: NSEvent.ModifierFlags = [.control, .option, .command]
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            if flags.isSuperset(of: wanted), event.charactersIgnoringModifiers?.lowercased() == "u" {
-                self.model.showUnlockPrompt.toggle()
-                return nil
-            }
             // Cmd+W / Cmd+M / Cmd+Q etc. are dead while locked.
-            if flags.contains(.command), !self.model.showUnlockPrompt {
+            if flags.contains(.command) {
                 let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
                 if ["w", "m", "q", "h", "`"].contains(key) { return nil }
             }

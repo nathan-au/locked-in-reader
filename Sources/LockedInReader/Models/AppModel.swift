@@ -2,14 +2,12 @@ import Foundation
 import Combine
 
 struct SessionSummary {
-    enum Outcome { case completed, exitedEarly }
-    var outcome: Outcome
     var pdfName: String
     var elapsed: TimeInterval
 }
 
 /// Single source of truth for the app: which screen we're on, the running
-/// timer, and the passphrase/escape-hatch state.
+/// and the running timer.
 @MainActor
 final class AppModel: ObservableObject {
     enum Phase { case setup, reading, done }
@@ -17,12 +15,10 @@ final class AppModel: ObservableObject {
     // Setup inputs
     @Published var pdfURL: URL?
     @Published var durationMinutes = 45
-    @Published var passphrase = ""
 
     // Runtime state
     @Published private(set) var phase: Phase = .setup
     @Published private(set) var remaining: TimeInterval = 0
-    @Published var showUnlockPrompt = false
     @Published private(set) var timeUp = false
     @Published private(set) var summary: SessionSummary?
 
@@ -31,10 +27,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var totalPages = 0
     private var ticker: Timer?
 
-    static let minPassphraseLength = 12
-
     var canStart: Bool {
-        pdfURL != nil && durationMinutes > 0 && passphrase.count >= Self.minPassphraseLength
+        pdfURL != nil && durationMinutes > 0
     }
 
     var startPage: Int {
@@ -57,23 +51,18 @@ final class AppModel: ObservableObject {
 
     func startSession() {
         guard canStart, let url = pdfURL else { return }
-        let salt = PassphraseHasher.makeSalt()
         let now = Date()
         let new = ActiveSession(
             pdfPath: url.path,
             startDate: now,
-            endDate: now.addingTimeInterval(TimeInterval(durationMinutes * 60)),
-            passphraseSalt: salt,
-            passphraseHash: PassphraseHasher.hash(passphrase, salt: salt)
+            endDate: now.addingTimeInterval(TimeInterval(durationMinutes * 60))
         )
         SessionStore.saveActive(new)
         session = new
-        passphrase = ""
         beginReading()
     }
 
     private func beginReading() {
-        showUnlockPrompt = false
         timeUp = false
         summary = nil
         phase = .reading
@@ -97,31 +86,20 @@ final class AppModel: ObservableObject {
     /// Called from the "Finish" button once the timer has run out.
     func finishSession() {
         guard timeUp else { return }
-        finish(.completed)
+        finish()
     }
 
-    /// Checks the emergency passphrase. Returns true and ends the session if it matches.
-    func tryEmergencyExit(with attempt: String) -> Bool {
-        guard let session,
-              PassphraseHasher.matches(attempt, salt: session.passphraseSalt, hash: session.passphraseHash)
-        else { return false }
-        finish(.exitedEarly)
-        return true
-    }
-
-    private func finish(_ outcome: SessionSummary.Outcome) {
+    private func finish() {
         guard phase == .reading, let session else { return }
         ticker?.invalidate()
         ticker = nil
         SessionStore.saveLastPage(currentPage, for: session.pdfURL)
         SessionStore.clearActive()
         summary = SessionSummary(
-            outcome: outcome,
             pdfName: session.pdfURL.lastPathComponent,
             elapsed: min(Date().timeIntervalSince(session.startDate), session.endDate.timeIntervalSince(session.startDate))
         )
         self.session = nil
-        showUnlockPrompt = false
         phase = .done
     }
 

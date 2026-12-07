@@ -6,10 +6,10 @@ struct DoneView: View {
     var body: some View {
         VStack(spacing: 16) {
             let s = model.summary
-            Image(systemName: s?.outcome == .completed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+            Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 48))
-                .foregroundStyle(s?.outcome == .completed ? .green : .orange)
-            Text(s?.outcome == .completed ? "Session complete" : "Exited early")
+                .foregroundStyle(.green)
+            Text("Session complete")
                 .font(.largeTitle.bold())
             if let s {
                 VStack(spacing: 12) {
