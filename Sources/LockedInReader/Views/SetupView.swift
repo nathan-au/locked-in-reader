@@ -70,10 +70,17 @@ struct SetupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Locked In Reader").font(.largeTitle.bold())
-            Text("Your Mac stays locked to this PDF until the timer ends.")
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 16) {
+                if let icon = AppIcon.image {
+                    Image(nsImage: icon).resizable().frame(width: 72, height: 72)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Locked In Reader").font(.largeTitle.bold())
+                    Text("Your Mac stays locked to this PDF until the timer ends.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
 
             Section("PDF") {
                 HStack {

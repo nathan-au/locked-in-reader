@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installMainMenu()
+        if let icon = AppIcon.image { NSApp.applicationIconImage = icon }   // Dock icon under `swift run` too
         installKeyBlocker()
 
         phaseSub = model.$phase.removeDuplicates().sink { [weak self] phase in
