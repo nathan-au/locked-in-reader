@@ -1,6 +1,7 @@
 # Locked In Reader
-
 A macOS app that locks your Mac to a single PDF until a timer runs out. **There is no early exit.**
+
+<img width="672" height="500" alt="Screenshot 2026-12-07 at 00 14 08" src="https://github.com/user-attachments/assets/265b50b3-f075-4d13-8e55-f1607431f4e5" />
 
 ## Use it
 
