@@ -24,8 +24,49 @@ private struct Section<Content: View>: View {
 
 struct SetupView: View {
     @ObservedObject var model: AppModel
-    private let presets = [15, 25, 45, 60, 90]
+    @State private var durationText: String
+
+    init(model: AppModel) {
+        self.model = model
+        _durationText = State(initialValue: String(model.durationMinutes))
+    }
+    private let presets = [1, 5, 10, 15, 30, 45]
     @FocusState private var durationFocused: Bool
+
+    /// Slider stops: 1-minute steps up to 15, 5-minute steps up to 60, then 15-minute
+    /// steps up to 3 hours. Fine control where short sessions live, coarse for long ones.
+    static let sliderStops: [Int] = Array(1...15) + Array(stride(from: 20, through: 60, by: 5))
+        + Array(stride(from: 75, through: 180, by: 15))
+
+    /// Minute labels under the slider, placed at the matching stop so the uneven spacing is visible.
+    private var sliderLabels: some View {
+        let stops = Self.sliderStops
+        let labels = [1, 15, 30, 60, 120, 180]
+        let trackInset: CGFloat = 9   // the thumb keeps the track off the control's edges
+        return GeometryReader { geo in
+            ForEach(labels, id: \.self) { minutes in
+                if let index = stops.firstIndex(of: minutes) {
+                    let x = trackInset + (geo.size.width - 2 * trackInset) * CGFloat(index) / CGFloat(stops.count - 1)
+                    Text("\(minutes)")
+                        .font(.caption2).foregroundStyle(.secondary)
+                        .fixedSize()
+                        .position(x: x, y: geo.size.height / 2)
+                }
+            }
+        }
+        .frame(height: 12)
+    }
+
+    /// Slider position for the current duration (nearest stop, so typed values still show up).
+    private var sliderIndex: Binding<Double> {
+        Binding(
+            get: {
+                let stops = Self.sliderStops
+                let nearest = stops.indices.min { abs(stops[$0] - model.durationMinutes) < abs(stops[$1] - model.durationMinutes) }
+                return Double(nearest ?? 0)
+            },
+            set: { model.durationMinutes = Self.sliderStops[Int($0.rounded())] })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -45,19 +86,36 @@ struct SetupView: View {
             }
 
             Section("Duration") {
+                VStack(spacing: 10) {
                 HStack {
                     ForEach(presets, id: \.self) { m in
-                        Button("\(m)m") { model.durationMinutes = m }
+                        Button("\(m)") { model.durationMinutes = m }
                             .overlay(
                                 RoundedRectangle(cornerRadius: 6)
                                     .stroke(Color.accentColor, lineWidth: 2)
                                     .opacity(model.durationMinutes == m ? 1 : 0))
                     }
                     Spacer()
-                    TextField("Minutes", value: $model.durationMinutes, format: .number)
+                    TextField("", text: $durationText)
                         .textFieldStyle(.plain)
                         .multilineTextAlignment(.trailing)
                         .focused($durationFocused)
+                        .onChange(of: durationText) { text in
+                            // Digits only, capped at the maximum; an empty or zero entry disables Start.
+                            var digits = String(text.filter(\.isNumber).prefix(4))
+                            if let n = Int(digits), n > AppModel.maxMinutes { digits = String(AppModel.maxMinutes) }
+                            if digits != text { durationText = digits }
+                            model.durationMinutes = Int(digits) ?? 0
+                        }
+                        .onChange(of: durationFocused) { focused in
+                            if !focused, model.durationMinutes < AppModel.minMinutes {
+                                model.durationMinutes = AppModel.minMinutes
+                            }
+                        }
+                        .onChange(of: model.durationMinutes) { minutes in
+                            // Keep the field in step with the slider and presets.
+                            if minutes > 0, Int(durationText) != minutes { durationText = String(minutes) }
+                        }
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .frame(width: 70)
                         .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
@@ -65,7 +123,12 @@ struct SetupView: View {
                             RoundedRectangle(cornerRadius: 6)
                                 .stroke(durationFocused ? Color.accentColor : Color.secondary.opacity(0.4),
                                         lineWidth: durationFocused ? 2 : 1))
-                    Text("min")
+                    Text("mins")
+                }
+                VStack(spacing: 2) {
+                    Slider(value: sliderIndex, in: 0...Double(Self.sliderStops.count - 1), step: 1)
+                    sliderLabels
+                }
                 }.padding(6)
             }
 

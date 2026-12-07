@@ -144,8 +144,8 @@ final class FitPageView: PDFView {
         var found: [NSScrollView] = []
         collectScrollViews(in: self, into: &found)
         for scroll in found {
-            scroll.hasVerticalScroller = false
-            scroll.hasHorizontalScroller = false
+            if scroll.hasVerticalScroller { scroll.hasVerticalScroller = false }
+            if scroll.hasHorizontalScroller { scroll.hasHorizontalScroller = false }
             guard !observed.contains(where: { $0 === scroll }) else { continue }
             observed.append(scroll)
             scroll.contentView.postsBoundsChangedNotifications = true
@@ -174,8 +174,12 @@ final class FitPageView: PDFView {
         var found: [NSScrollView] = []
         collectScrollViews(in: self, into: &found)
         for scroll in found {
-            scroll.automaticallyAdjustsContentInsets = false
-            scroll.contentInsets = edgeInsets
+            // Only write on change: setting insets re-triggers layout(), which would recurse forever.
+            if scroll.automaticallyAdjustsContentInsets { scroll.automaticallyAdjustsContentInsets = false }
+            let c = scroll.contentInsets
+            if c.top != edgeInsets.top || c.bottom != edgeInsets.bottom || c.left != edgeInsets.left || c.right != edgeInsets.right {
+                scroll.contentInsets = edgeInsets
+            }
         }
     }
 

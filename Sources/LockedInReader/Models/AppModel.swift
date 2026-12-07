@@ -8,7 +8,19 @@ final class AppModel: ObservableObject {
 
     // Setup inputs
     @Published var pdfURL: URL?
-    @Published var durationMinutes = 45
+    static let minMinutes = 1
+    static let maxMinutes = 180
+
+    /// 0 means "no valid duration entered yet"; anything else is clamped to the allowed range.
+    @Published var durationMinutes = 15 {
+        didSet {
+            // Only reassign when out of range: with @Published, assigning inside didSet
+            // re-enters didSet, so an unconditional write recurses forever.
+            guard durationMinutes != 0 else { return }
+            let clamped = min(max(durationMinutes, Self.minMinutes), Self.maxMinutes)
+            if clamped != durationMinutes { durationMinutes = clamped }
+        }
+    }
 
     // Runtime state
     @Published private(set) var phase: Phase = .setup
