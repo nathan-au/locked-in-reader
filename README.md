@@ -10,26 +10,41 @@ A macOS app that locks your Mac to a single PDF until a timer runs out. **There 
 3. Read. Use the left and right arrow keys to turn pages.
 4. When the timer reaches zero, press **Exit Session**.
 
-## Run it
+## Install
+
+Needs macOS 13 or later.
+
+1. Download the `.dmg` from the [latest release](https://github.com/nathan-au/locked-in-reader/releases/latest).
+2. Open it and drag **Locked In Reader** into **Applications**.
+3. Open the app. macOS will say it can't check the app for malware, because the app
+   isn't registered with Apple. Close the warning.
+4. Go to **System Settings → Privacy & Security**, scroll down and click
+   **Open Anyway** next to the Locked In Reader message, then confirm.
+
+You only need to do steps 3 and 4 once. Or, in Terminal:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Locked In Reader.app"
+```
+
+Try a 1-minute session first to check the lock on your machine.
+
+## Build from source
 
 Needs macOS 13+ and Swift 5.9+. Run these from the project root.
 
-**Option 1: run from the terminal (for development)**
+**Run from the terminal (for development)**
 
 ```sh
 swift run
 ```
 
-**Option 2: build the app**
+**Build the app**
 
 ```sh
 ./scripts/build_app.sh
 cp -R "build/Locked In Reader.app" /Applications/
 ```
-
-Then open **Locked In Reader** from Applications.
-
-Try a 1-minute session first to check the lock on your machine.
 
 ## Details
 
